@@ -17,6 +17,7 @@ from fractions import Fraction
 import pandas as pd
 import streamlit as st
 
+from motor.estados import clasificar
 from motor.gran_m import resolver_gran_m
 from motor.sensibilidad import analizar_sensibilidad
 from visualizacion.grafico import dibujar, fmt, geometria
@@ -194,14 +195,22 @@ def resolver(p: dict, modo: str) -> dict:
         m        : resultado del motor, o None si falló
         error    : mensaje de la excepción, o None
         modo     : "Solución directa" | "Paso a paso"
+        sens     : análisis de sensibilidad, o None si no se pudo calcular
+        estado   : estado final para la interfaz (incluye múltiples y degenerado)
     """
     g = geometria(p) if p["n"] == 2 else None
-    m, error = None, None
+    m, error, sens = None, None, None
     try:
         m = resolver_gran_m(p)
     except Exception as exc:  # el motor todavía no cubre todas las entradas
         error = f"{type(exc).__name__}: {exc}"
-    return dict(p=p, g=g, m=m, error=error, modo=modo)
+    if m is not None:
+        try:
+            sens = analizar_sensibilidad(p, m)
+        except Exception:
+            sens = None
+    estado = clasificar(m, bool(sens and sens.get("optimos_multiples"))) if m else None
+    return dict(p=p, g=g, m=m, error=error, modo=modo, sens=sens, estado=estado)
 
 
 # El plan fija los estados en ASCII sin espacios, el motor hoy devuelve
@@ -269,9 +278,9 @@ def tabla_restricciones(p: dict, x: list) -> pd.DataFrame:
     return pd.DataFrame(filas, columns=["Restricción", "Uso", "Tipo", "Valor"])
 
 
-def bloque_motor(p: dict, m: dict) -> None:
+def bloque_motor(p: dict, m: dict, estado_final: str) -> None:
     """Pinta el resultado devuelto por el motor Gran M."""
-    estado = estado_visible(m["estado"])
+    estado = estado_visible(estado_final)
     titulo, malo = TITULOS.get(estado, (estado, False))
     st.markdown(chip(titulo, malo), unsafe_allow_html=True)
 
@@ -338,7 +347,7 @@ def mostrar(res: dict) -> None:
 
     with t_sol:
         if res["m"] is not None:
-            bloque_motor(p, res["m"])
+            bloque_motor(p, res["m"], res["estado"])
             if not (res["m"].get("pasos") or []):
                 st.caption("El motor todavía no devuelve el registro de iteraciones.")
         else:
@@ -373,7 +382,7 @@ def mostrar(res: dict) -> None:
             st.info("No se pudo realizar el análisis porque el motor no devolvió una solución.")
         else:
             try:
-                sensibilidad = analizar_sensibilidad(p, res["m"])
+                sensibilidad = res.get("sens") or analizar_sensibilidad(p, res["m"])
                 for advertencia in sensibilidad["advertencias"]:
                     st.warning(advertencia)
                 if res["m"].get("estado") != "optimo" or not sensibilidad["disponible"]:
