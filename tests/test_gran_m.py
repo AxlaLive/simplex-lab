@@ -1,7 +1,8 @@
 from __future__ import annotations
 import unittest
 from fractions import Fraction
-from motor.gran_m import resolver_gran_m
+from motor.gran_m import celda_fila_z, resolver_gran_m
+from tests.casos import problema as caso_taller
 
 class TestGranM(unittest.TestCase):
     
@@ -72,6 +73,25 @@ class TestGranM(unittest.TestCase):
         self.assertEqual(resultado["estado"], "infactible")
         self.assertIn("pasos", resultado)
         self.assertIsInstance(resultado["holguras"], dict)
+
+class TestFormatoFilaZ(unittest.TestCase):
+    """La fila Z mezcla una parte ordinaria y un término en M."""
+
+    def test_termino_en_m_con_signo_unico(self):
+        self.assertEqual(celda_fila_z(Fraction(4), Fraction(-7)), "4-7M")
+        self.assertEqual(celda_fila_z(Fraction(3), Fraction(2)), "3+2M")
+        self.assertEqual(celda_fila_z(Fraction(0), Fraction(1)), "M")
+        self.assertEqual(celda_fila_z(Fraction(0), Fraction(-1)), "-M")
+        self.assertEqual(celda_fila_z(Fraction(5), Fraction(0)), "5")
+
+    def test_tableros_sin_signos_duplicados(self):
+        resultado = resolver_gran_m(caso_taller("minimizacion"))
+        for paso in resultado["pasos"]:
+            for fila in paso["tablero"]:
+                for celda in fila:
+                    self.assertNotIn("+-", celda)
+                    self.assertNotIn("--", celda)
+
 
 if __name__ == "__main__":
     unittest.main()
