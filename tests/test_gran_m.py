@@ -1,7 +1,7 @@
 from __future__ import annotations
 import unittest
 from fractions import Fraction
-from motor.gran_m import celda_fila_z, resolver_gran_m
+from motor.gran_m import celda_fila_z, razon_texto, resolver_gran_m
 from tests.casos import problema as caso_taller
 
 class TestGranM(unittest.TestCase):
@@ -91,6 +91,13 @@ class TestFormatoFilaZ(unittest.TestCase):
                 for celda in fila:
                     self.assertNotIn("+-", celda)
                     self.assertNotIn("--", celda)
+
+    def test_razon_sin_divisiones_anidadas(self):
+        self.assertEqual(
+            razon_texto(Fraction(14, 5), Fraction(2, 7)), "(14/5)/(2/7)"
+        )
+        self.assertEqual(razon_texto(Fraction(14), Fraction(7)), "14/7")
+        self.assertEqual(razon_texto(Fraction(14), Fraction(2)), "14/2")
 
 
 if __name__ == "__main__":

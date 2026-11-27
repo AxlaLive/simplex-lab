@@ -71,6 +71,17 @@ def celda_fila_z(regular: Fraction, m_coeff: Fraction) -> str:
     return f"{fraction_to_str(regular)}{signo}{termino}"
 
 
+def razon_texto(b: Fraction, a: Fraction) -> str:
+    """Escribe la prueba de la razón mínima sin divisiones anidadas."""
+    numerador = fraction_to_str(b)
+    denominador = fraction_to_str(a)
+    if b.denominator != 1:
+        numerador = f"({numerador})"
+    if a.denominator != 1:
+        denominador = f"({denominador})"
+    return f"{numerador}/{denominador}"
+
+
 def resolver_gran_m(problema: dict) -> dict:
     """Resuelve un problema de Programación Lineal usando el método de la Gran M."""
     prob = preparar_forma_estandar(problema)
@@ -231,7 +242,7 @@ def resolver_gran_m(problema: dict) -> dict:
             nombre_fila_actual = nombres_cols[base_indices[i]]
             if val_a > 0:
                 razon = b_tab[i] / val_a
-                razones_strs.append(f"{nombre_fila_actual}: {fraction_to_str(b_tab[i])}/{fraction_to_str(val_a)} = {fraction_to_str(razon)}")
+                razones_strs.append(f"{nombre_fila_actual}: {razon_texto(b_tab[i], val_a)} = {fraction_to_str(razon)}")
                 if min_razon is None or razon < min_razon:
                     min_razon = razon
                     candidato_fila = i
