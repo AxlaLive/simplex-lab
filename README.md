@@ -18,17 +18,14 @@ Proyecto de Programación Lineal · Python + Streamlit
 | Método gráfico para dos variables | Implementado |
 | Análisis de sensibilidad | Implementado |
 | Detección de infactibilidad y no acotación | Implementado |
-| Detección de óptimos múltiples | Parcial |
-| Detección de degeneración | Pendiente |
+| Detección de óptimos múltiples | Implementado |
+| Detección de degeneración | Implementado |
+| Fracciones exactas en todo el paso a paso | Implementado |
+| Exportación del paso a paso a PDF | Implementado |
 
-Dos aclaraciones sobre los estados parciales:
-
-- **Óptimos múltiples:** la pestaña Sensibilidad informa que existe más de un
-  punto óptimo, pero el estado que devuelve el motor todavía no lo distingue y
-  la pestaña Solución lo presenta como un óptimo simple.
-- **Degeneración:** el método llega a la solución correcta y las holguras
-  muestran las restricciones activas, pero el estado no se informa como
-  degenerado.
+Los dos estados especiales se reconocen al terminar el método, sin volver a
+resolver el problema: los óptimos múltiples salen del análisis de sensibilidad
+y la degeneración, de una variable básica con valor cero en el tablero final.
 
 ## Tecnologías
 
@@ -76,9 +73,11 @@ La zona de resultados tiene cuatro pestañas:
 
 - **Solución:** estado del problema, valor óptimo de Z, valores de las variables
   y holgura de cada restricción.
-- **Paso a paso:** un tablero por iteración, con la variable que entra, las
-  razones, la variable que sale, el pivote resaltado y la explicación de la
-  operación. Requiere elegir el modo Paso a paso antes de resolver.
+- **Paso a paso:** la forma estándar del problema con sus holguras, excesos y
+  artificiales; después, un tablero por iteración con la variable que entra,
+  las razones, la variable que sale, el pivote resaltado y la explicación de la
+  operación. Requiere elegir el modo Paso a paso antes de resolver. Al final hay
+  un botón para descargar todo el procedimiento en PDF.
 - **Gráfico:** región factible, restricciones, vértices y recta de isoutilidad.
   Solo aplica con dos variables; se informa cuando no corresponde.
 - **Sensibilidad:** precios sombra, costos reducidos y rangos de variación del
@@ -88,7 +87,8 @@ La zona de resultados tiene cuatro pestañas:
 ## Convenciones del método
 
 - Todos los coeficientes se manejan como fracciones exactas con
-  `fractions.Fraction`.
+  `fractions.Fraction`, y también se muestran como fracciones: en la solución y
+  en el paso a paso no aparecen decimales.
 - La constante M se representa de forma simbólica: cada valor se guarda como
   parte ordinaria más un coeficiente de M. No se reemplaza por un número
   arbitrariamente grande.
@@ -108,17 +108,31 @@ simplex-lab/
 │   ├── __init__.py
 │   ├── forma_estandar.py       # Forma estándar y manejo de signos
 │   ├── gran_m.py               # Método Gran M: base, pivoteo e iteraciones
+│   ├── estados.py              # Clasificación final: múltiples y degenerado
 │   └── sensibilidad.py         # Precios sombra, costos reducidos y rangos
 ├── visualizacion/
 │   ├── __init__.py
+│   ├── estandar.py             # Enunciado y forma estándar como ecuaciones
+│   ├── formato.py              # Fracciones exactas, sin decimales
 │   ├── grafico.py              # Método gráfico: vértices, región e isoutilidad
+│   ├── holguras.py             # Holguras y excesos de cada restricción
+│   ├── pdf.py                  # Exportación del paso a paso a PDF
 │   └── tableros.py             # Representación de tableros y pivote
 ├── tests/
+│   ├── __init__.py
+│   ├── casos.py                # Los siete casos del taller
 │   ├── fixtures.py
+│   ├── test_estados.py
+│   ├── test_estandar.py
+│   ├── test_fracciones.py
 │   ├── test_gran_m.py
 │   ├── test_grafico.py
+│   ├── test_pdf.py
+│   ├── test_problemas_nuevos.py
 │   └── test_tableros.py
 ├── docs/
+│   ├── Proyecto_Aplicacion_PL_IO1.pdf  # Enunciado del proyecto
+│   ├── manual_usuario.md       # Manual de usuario
 │   └── mockup_SimplexLab.html  # Prototipo visual de referencia
 ├── .streamlit/
 │   └── config.toml             # Tema y configuración de Streamlit
@@ -169,12 +183,20 @@ módulo gráfico no reemplaza al método Simplex.
 ## Pruebas
 
 ```bash
-python -m unittest tests.test_gran_m tests.test_grafico tests.test_tableros
+python -m unittest discover -s tests -t .
 ```
 
-Son 24 pruebas automatizadas sobre el motor, el método gráfico y la
-representación de tableros. El módulo de sensibilidad se validó contra la
-solución del motor y todavía no tiene pruebas automatizadas propias.
+Son 57 pruebas automatizadas. Cubren el motor Gran M, la clasificación de los
+estados especiales, la forma estándar, el formato exacto, el método gráfico, la
+representación de tableros, la exportación a PDF y un conjunto de problemas
+distintos de los siete del taller.
+
+## Bonificaciones del taller
+
+| Bonificación | Estado |
+| --- | --- |
+| Fracciones exactas en todo el paso a paso, sin decimales | Implementada |
+| Exportar el paso a paso a PDF | Implementada |
 
 ## Integrantes
 
