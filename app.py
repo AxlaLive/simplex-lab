@@ -20,6 +20,7 @@ import streamlit as st
 from motor.estados import clasificar
 from motor.gran_m import resolver_gran_m
 from motor.sensibilidad import analizar_sensibilidad
+from visualizacion.estandar import como_texto, describir
 from visualizacion.grafico import dibujar, fmt, geometria
 from visualizacion.tableros import razones_texto, render as render_tablero
 
@@ -328,6 +329,28 @@ def bloque_preview(p: dict, g) -> None:
     st.caption("Vista previa calculada con el método gráfico.")
 
 
+def bloque_forma_estandar(paso: dict) -> None:
+    """Presenta el problema ya convertido a forma estándar."""
+    estandar = describir(paso)
+    st.subheader("Forma estándar")
+    st.caption(
+        "Antes de la primera iteración el motor agrega holguras, excesos y "
+        "artificiales, y penaliza las artificiales con M."
+    )
+    st.code(como_texto(paso), language="text")
+    tipos = (
+        ("Originales", estandar["variables"]["originales"]),
+        ("Holguras", estandar["variables"]["holguras"]),
+        ("Excesos", estandar["variables"]["excesos"]),
+        ("Artificiales", estandar["variables"]["artificiales"]),
+    )
+    partes = [f"**{titulo}:** {', '.join(nombres)}" for titulo, nombres in tipos if nombres]
+    if partes:
+        st.caption("  ·  ".join(partes))
+    if estandar["basicas"]:
+        st.caption("**Variables básicas iniciales:** " + ", ".join(estandar["basicas"]))
+
+
 def iteraciones(pasos: list) -> None:
     """Dibuja una lista de pasos con su tablero y su pivote resaltado."""
     for i, paso in enumerate(pasos):
@@ -361,6 +384,7 @@ def mostrar(res: dict) -> None:
         if res["modo"] == "Solución directa":
             st.info("Elegiste solución directa. Cambia a Paso a paso y vuelve a resolver para ver cada iteración.")
         elif pasos:
+            bloque_forma_estandar(pasos[0])
             iteraciones(pasos)
         else:
             st.info("El motor no devolvió iteraciones para este problema.")
