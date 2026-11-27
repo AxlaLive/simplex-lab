@@ -13,13 +13,9 @@ from fractions import Fraction
 import matplotlib.pyplot as plt
 import numpy as np
 
+from visualizacion.formato import fmt
+
 ACENTO, TINTA, GRIS, AMARILLO = "#4B4DED", "#0E1B3D", "#5B6788", "#FFC93C"
-
-
-def fmt(v) -> str:
-    """Format a number as an exact fraction when one is close enough."""
-    f = Fraction(float(v)).limit_denominator(1000)
-    return str(f.numerator) if f.denominator == 1 else f"{f.numerator}/{f.denominator}"
 
 
 def geometria(p: dict) -> dict:

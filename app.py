@@ -21,7 +21,9 @@ from motor.estados import clasificar
 from motor.gran_m import resolver_gran_m
 from motor.sensibilidad import analizar_sensibilidad
 from visualizacion.estandar import como_texto, describir
-from visualizacion.grafico import dibujar, fmt, geometria
+from visualizacion.formato import fmt
+from visualizacion.grafico import dibujar, geometria
+from visualizacion.holguras import tabla_restricciones
 from visualizacion.tableros import razones_texto, render as render_tablero
 
 st.set_page_config(page_title="Simplex Lab", page_icon="📐", layout="wide")
@@ -265,20 +267,6 @@ def chip(titulo: str, malo: bool) -> str:
     return f'<span class="estado{" mal" if malo else ""}">{titulo}</span>'
 
 
-def tabla_restricciones(p: dict, x: list) -> pd.DataFrame:
-    """Evalúa cada restricción en la solución y calcula holgura o exceso."""
-    filas = []
-    for i, (a, bb, s) in enumerate(zip(p["A"], p["b"], p["s"]), 1):
-        uso = sum(float(aj) * float(xj) for aj, xj in zip(a, x))
-        if s == "≤":
-            filas.append((f"R{i}", fmt(uso), "Holgura", fmt(float(bb) - uso)))
-        elif s == "≥":
-            filas.append((f"R{i}", fmt(uso), "Exceso", fmt(uso - float(bb))))
-        else:
-            filas.append((f"R{i}", fmt(uso), "Igualdad", "0"))
-    return pd.DataFrame(filas, columns=["Restricción", "Uso", "Tipo", "Valor"])
-
-
 def bloque_motor(p: dict, m: dict, estado_final: str) -> None:
     """Pinta el resultado devuelto por el motor Gran M."""
     estado = estado_visible(estado_final)
@@ -418,11 +406,7 @@ def mostrar(res: dict) -> None:
                     def formato_sensibilidad(valor, es_minimo: bool = False) -> str:
                         if valor is None:
                             return "−∞" if es_minimo else "+∞"
-                        if isinstance(valor, Fraction):
-                            if valor.denominator == 1:
-                                return str(valor.numerator)
-                            return f"{valor.numerator}/{valor.denominator}"
-                        return str(valor)
+                        return fmt(valor)
 
                     if sensibilidad["optimos_multiples"]:
                         st.info("Se detectaron soluciones óptimas múltiples.")
