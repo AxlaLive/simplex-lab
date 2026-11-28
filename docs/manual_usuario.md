@@ -133,9 +133,12 @@ disponible.
 
 ## 7. Exportar el paso a paso
 
-En la pestaña **Paso a paso** hay un botón para descargar un PDF con el
-enunciado, la solución, la forma estándar y una página por iteración. El archivo
-se llama `simplex_lab_paso_a_paso.pdf`.
+Cuando hay un resultado en pantalla, el botón **Exportar PDF** del panel derecho
+abre una vista previa del informe. La descarga se hace desde esa misma ventana.
+
+El documento reúne el enunciado, la solución, el gráfico y el paso a paso con
+sus tableros, organizados en páginas. El archivo se llama
+`simplex-lab-informe.pdf`.
 
 ## 8. Casos especiales
 

@@ -77,7 +77,10 @@ La zona de resultados tiene cuatro pestañas:
   artificiales; después, un tablero por iteración con la variable que entra,
   las razones, la variable que sale, el pivote resaltado y la explicación de la
   operación. Requiere elegir el modo Paso a paso antes de resolver. Al final hay
-  un botón para descargar todo el procedimiento en PDF.
+  una tabla con la solución y el valor de Z.
+- **Exportar PDF:** el botón del panel derecho abre una vista previa del informe
+  y permite descargarlo. El documento reúne el enunciado, la solución, el
+  gráfico y el paso a paso.
 - **Gráfico:** región factible, restricciones, vértices y recta de isoutilidad.
   Solo aplica con dos variables; se informa cuando no corresponde.
 - **Sensibilidad:** precios sombra, costos reducidos y rangos de variación del
@@ -116,7 +119,7 @@ simplex-lab/
 │   ├── formato.py              # Fracciones exactas, sin decimales
 │   ├── grafico.py              # Método gráfico: vértices, región e isoutilidad
 │   ├── holguras.py             # Holguras y excesos de cada restricción
-│   ├── pdf.py                  # Exportación del paso a paso a PDF
+│   ├── informe_pdf.py          # Informe PDF con vista previa por página
 │   └── tableros.py             # Representación de tableros y pivote
 ├── tests/
 │   ├── __init__.py
@@ -127,7 +130,7 @@ simplex-lab/
 │   ├── test_fracciones.py
 │   ├── test_gran_m.py
 │   ├── test_grafico.py
-│   ├── test_pdf.py
+│   ├── test_informe_pdf.py
 │   ├── test_problemas_nuevos.py
 │   └── test_tableros.py
 ├── docs/
