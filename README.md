@@ -21,7 +21,7 @@ Proyecto de Programación Lineal · Python + Streamlit
 | Detección de óptimos múltiples | Implementado |
 | Detección de degeneración | Implementado |
 | Fracciones exactas en todo el paso a paso | Implementado |
-| Exportación del paso a paso a PDF | Implementado |
+| Exportación del informe a PDF | Implementado |
 
 Los dos estados especiales se reconocen al terminar el método, sin volver a
 resolver el problema: los óptimos múltiples salen del análisis de sensibilidad
@@ -78,14 +78,15 @@ La zona de resultados tiene cuatro pestañas:
   las razones, la variable que sale, el pivote resaltado y la explicación de la
   operación. Requiere elegir el modo Paso a paso antes de resolver. Al final hay
   una tabla con la solución y el valor de Z.
-- **Exportar PDF:** el botón del panel derecho abre una vista previa del informe
-  y permite descargarlo. El documento reúne el enunciado, la solución, el
-  gráfico y el paso a paso.
 - **Gráfico:** región factible, restricciones, vértices y recta de isoutilidad.
   Solo aplica con dos variables; se informa cuando no corresponde.
 - **Sensibilidad:** precios sombra, costos reducidos y rangos de variación del
   lado derecho y de los coeficientes de la función objetivo. Solo está
   disponible cuando la solución es óptima; en otro caso explica el motivo.
+
+Arriba de las pestañas, el botón **Exportar PDF** abre una vista previa del
+informe y permite descargarlo. El documento reúne el enunciado, la solución, el
+gráfico y el paso a paso.
 
 ## Convenciones del método
 
@@ -134,7 +135,6 @@ simplex-lab/
 │   ├── test_problemas_nuevos.py
 │   └── test_tableros.py
 ├── docs/
-│   ├── Proyecto_Aplicacion_PL_IO1.pdf  # Enunciado del proyecto
 │   ├── manual_usuario.md       # Manual de usuario
 │   └── mockup_SimplexLab.html  # Prototipo visual de referencia
 ├── .streamlit/
