@@ -18,9 +18,13 @@ from fractions import Fraction
 import pandas as pd
 import streamlit as st
 
+from motor.estados import clasificar
 from motor.gran_m import resolver_gran_m
 from motor.sensibilidad import analizar_sensibilidad
-from visualizacion.grafico import dibujar, fmt, geometria
+from visualizacion.estandar import como_texto, describir
+from visualizacion.formato import fmt
+from visualizacion.grafico import dibujar, geometria
+from visualizacion.holguras import tabla_restricciones
 from visualizacion.informe_pdf import generar_informe_con_vistas
 from visualizacion.tableros import (
     construir_tablero_final,
@@ -200,14 +204,22 @@ def resolver(p: dict, modo: str) -> dict:
         m        : resultado del motor, o None si falló
         error    : mensaje de la excepción, o None
         modo     : "Solución directa" | "Paso a paso"
+        sens     : análisis de sensibilidad, o None si no se pudo calcular
+        estado   : estado final para la interfaz (incluye múltiples y degenerado)
     """
     g = geometria(p) if p["n"] == 2 else None
-    m, error = None, None
+    m, error, sens = None, None, None
     try:
         m = resolver_gran_m(p)
     except Exception as exc:  # el motor todavía no cubre todas las entradas
         error = f"{type(exc).__name__}: {exc}"
-    return dict(p=p, g=g, m=m, error=error, modo=modo)
+    if m is not None:
+        try:
+            sens = analizar_sensibilidad(p, m)
+        except Exception:
+            sens = None
+    estado = clasificar(m, bool(sens and sens.get("optimos_multiples"))) if m else None
+    return dict(p=p, g=g, m=m, error=error, modo=modo, sens=sens, estado=estado)
 
 
 # El plan fija los estados en ASCII sin espacios, el motor hoy devuelve
@@ -261,23 +273,9 @@ def chip(titulo: str, malo: bool) -> str:
     return f'<span class="estado{" mal" if malo else ""}">{titulo}</span>'
 
 
-def tabla_restricciones(p: dict, x: list) -> pd.DataFrame:
-    """Evalúa cada restricción en la solución y calcula holgura o exceso."""
-    filas = []
-    for i, (a, bb, s) in enumerate(zip(p["A"], p["b"], p["s"]), 1):
-        uso = sum(float(aj) * float(xj) for aj, xj in zip(a, x))
-        if s == "≤":
-            filas.append((f"R{i}", fmt(uso), "Holgura", fmt(float(bb) - uso)))
-        elif s == "≥":
-            filas.append((f"R{i}", fmt(uso), "Exceso", fmt(uso - float(bb))))
-        else:
-            filas.append((f"R{i}", fmt(uso), "Igualdad", "0"))
-    return pd.DataFrame(filas, columns=["Restricción", "Uso", "Tipo", "Valor"])
-
-
-def bloque_motor(p: dict, m: dict) -> None:
+def bloque_motor(p: dict, m: dict, estado_final: str) -> None:
     """Pinta el resultado devuelto por el motor Gran M."""
-    estado = estado_visible(m["estado"])
+    estado = estado_visible(estado_final)
     titulo, malo = TITULOS.get(estado, (estado, False))
     st.markdown(chip(titulo, malo), unsafe_allow_html=True)
 
@@ -323,6 +321,28 @@ def bloque_preview(p: dict, g) -> None:
             st.write("Hay más de un punto óptimo: todo el segmento entre los vértices óptimos da el mismo Z.")
         st.dataframe(tabla_restricciones(p, x), hide_index=True, width="stretch")
     st.caption("Vista previa calculada con el método gráfico.")
+
+
+def bloque_forma_estandar(paso: dict) -> None:
+    """Presenta el problema ya convertido a forma estándar."""
+    estandar = describir(paso)
+    st.subheader("Forma estándar")
+    st.caption(
+        "Antes de la primera iteración el motor agrega holguras, excesos y "
+        "artificiales, y penaliza las artificiales con M."
+    )
+    st.code(como_texto(paso), language="text")
+    tipos = (
+        ("Originales", estandar["variables"]["originales"]),
+        ("Holguras", estandar["variables"]["holguras"]),
+        ("Excesos", estandar["variables"]["excesos"]),
+        ("Artificiales", estandar["variables"]["artificiales"]),
+    )
+    partes = [f"**{titulo}:** {', '.join(nombres)}" for titulo, nombres in tipos if nombres]
+    if partes:
+        st.caption("  ·  ".join(partes))
+    if estandar["basicas"]:
+        st.caption("**Variables básicas iniciales:** " + ", ".join(estandar["basicas"]))
 
 
 def iteraciones(pasos: list, resultado: dict) -> None:
@@ -390,7 +410,7 @@ def mostrar(res: dict) -> None:
 
     with t_sol:
         if res["m"] is not None:
-            bloque_motor(p, res["m"])
+            bloque_motor(p, res["m"], res["estado"])
             if not (res["m"].get("pasos") or []):
                 st.caption("El motor todavía no devuelve el registro de iteraciones.")
         else:
@@ -404,6 +424,8 @@ def mostrar(res: dict) -> None:
         if res["modo"] == "Solución directa":
             st.info("Elegiste solución directa. Cambia a Paso a paso y vuelve a resolver para ver cada iteración.")
         elif pasos or (res["m"] or {}).get("tableau_final"):
+            if pasos:
+                bloque_forma_estandar(pasos[0])
             iteraciones(pasos, res["m"])
         else:
             st.info("El motor no devolvió iteraciones para este problema.")
@@ -425,7 +447,7 @@ def mostrar(res: dict) -> None:
             st.info("No se pudo realizar el análisis porque el motor no devolvió una solución.")
         else:
             try:
-                sensibilidad = analizar_sensibilidad(p, res["m"])
+                sensibilidad = res.get("sens") or analizar_sensibilidad(p, res["m"])
                 for advertencia in sensibilidad["advertencias"]:
                     st.warning(advertencia)
                 if res["m"].get("estado") != "optimo" or not sensibilidad["disponible"]:
@@ -437,11 +459,7 @@ def mostrar(res: dict) -> None:
                     def formato_sensibilidad(valor, es_minimo: bool = False) -> str:
                         if valor is None:
                             return "−∞" if es_minimo else "+∞"
-                        if isinstance(valor, Fraction):
-                            if valor.denominator == 1:
-                                return str(valor.numerator)
-                            return f"{valor.numerator}/{valor.denominator}"
-                        return str(valor)
+                        return fmt(valor)
 
                     if sensibilidad["optimos_multiples"]:
                         st.info("Se detectaron soluciones óptimas múltiples.")

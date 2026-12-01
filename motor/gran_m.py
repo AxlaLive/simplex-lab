@@ -51,6 +51,37 @@ def fraction_to_str(f: Fraction) -> str:
     return f"{f.numerator}/{f.denominator}"
 
 
+def celda_fila_z(regular: Fraction, m_coeff: Fraction) -> str:
+    """Compone una celda de la fila Z con su parte ordinaria y su término en M.
+
+    El signo se decide por el término en M, no por la parte ordinaria, para que
+    un coeficiente como 4 - 7M no se muestre como 4+-7M.
+    """
+    if m_coeff == 0:
+        return fraction_to_str(regular)
+    if m_coeff == 1:
+        termino = "M"
+    elif m_coeff == -1:
+        termino = "-M"
+    else:
+        termino = f"{fraction_to_str(m_coeff)}M"
+    if regular == 0:
+        return termino
+    signo = "+" if m_coeff > 0 else ""
+    return f"{fraction_to_str(regular)}{signo}{termino}"
+
+
+def razon_texto(b: Fraction, a: Fraction) -> str:
+    """Escribe la prueba de la razón mínima sin divisiones anidadas."""
+    numerador = fraction_to_str(b)
+    denominador = fraction_to_str(a)
+    if b.denominator != 1:
+        numerador = f"({numerador})"
+    if a.denominator != 1:
+        denominador = f"({denominador})"
+    return f"{numerador}/{denominador}"
+
+
 def resolver_gran_m(problema: dict) -> dict:
     """Resuelve un problema de Programación Lineal usando el método de la Gran M."""
     prob = preparar_forma_estandar(problema)
@@ -161,25 +192,11 @@ def resolver_gran_m(problema: dict) -> dict:
     def construir_tablero_actual() -> list[list[str]]:
         z_row_strs = ["1"]
         for j in range(total_cols):
-            reg = fila_z_reg[j]
-            m_c = fila_z_m[j]
-            if m_c != 0:
-                m_str = f"{fraction_to_str(m_c)}M" if m_c != 1 else "M"
-                signo = "+" if reg > 0 else ""
-                r_str = f"{fraction_to_str(reg)}" if reg != 0 else ""
-                z_row_strs.append(f"{r_str}{signo}{m_str}" if r_str else m_str)
-            else:
-                z_row_strs.append(fraction_to_str(reg))
+            z_row_strs.append(celda_fila_z(fila_z_reg[j], fila_z_m[j]))
         
         ld_z_reg = sum(b_tab[i] * c_tab[base_indices[i]].regular for i in range(m))
         ld_z_m = sum(b_tab[i] * c_tab[base_indices[i]].m_coeff for i in range(m))
-        if ld_z_m != 0:
-            m_str = f"{fraction_to_str(ld_z_m)}M" if ld_z_m != 1 else "M"
-            signo = "+" if ld_z_reg > 0 else ""
-            r_str = f"{fraction_to_str(ld_z_reg)}" if ld_z_reg != 0 else ""
-            z_row_strs.append(f"{r_str}{signo}{m_str}" if r_str else m_str)
-        else:
-            z_row_strs.append(fraction_to_str(ld_z_reg))
+        z_row_strs.append(celda_fila_z(ld_z_reg, ld_z_m))
         
         tab = [z_row_strs]
         for i in range(m):
@@ -225,7 +242,7 @@ def resolver_gran_m(problema: dict) -> dict:
             nombre_fila_actual = nombres_cols[base_indices[i]]
             if val_a > 0:
                 razon = b_tab[i] / val_a
-                razones_strs.append(f"{nombre_fila_actual}: {fraction_to_str(b_tab[i])}/{fraction_to_str(val_a)} = {fraction_to_str(razon)}")
+                razones_strs.append(f"{nombre_fila_actual}: {razon_texto(b_tab[i], val_a)} = {fraction_to_str(razon)}")
                 if min_razon is None or razon < min_razon:
                     min_razon = razon
                     candidato_fila = i
